@@ -75,16 +75,17 @@ func runPlan(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&modelID, "model", "", "model id from the model catalog (required)")
 	fs.StringVar(&gpuSpec, "gpus", "", `setup list, e.g. "rtx-4090,rtx-4090" or "rtx-3090:2" (required)`)
 	fs.IntVar(&contextLen, "context", 0, "context length in tokens (required)")
+	defaults := tensorfit.DefaultOptions()
 	fs.IntVar(&batch, "batch", 1, "number of concurrent sequences")
 	fs.StringVar(&quant, "quant", "all", `weight format id, or "all"`)
 	fs.StringVar(&candidates, "candidates", "", "comma-separated GPU ids to consider for the cheapest set (default: whole GPU catalog)")
-	fs.IntVar(&maxGPUs, "max-gpus", 8, "largest homogeneous GPU set to try for the cheapest fit")
+	fs.IntVar(&maxGPUs, "max-gpus", tensorfit.DefaultMaxGPUs, "largest homogeneous GPU set to try for the cheapest fit")
 	fs.BoolVar(&asJSON, "json", false, "print machine-readable JSON instead of the table")
-	fs.Float64Var(&reserve, "reserve", 5, "percent of each GPU's VRAM held back as headroom")
-	fs.Int64Var(&overheadMiB, "overhead-mib", 512, "framework overhead per GPU in MiB")
-	fs.IntVar(&prefill, "prefill-chunk", 512, "tokens processed in one prefill forward pass")
-	fs.Float64Var(&actFactor, "activation-factor", 12, "activation elements per hidden element at peak")
-	fs.Float64Var(&tpEff, "tp-efficiency", 0.9, "bandwidth efficiency factor applied per extra tensor-parallel rank")
+	fs.Float64Var(&reserve, "reserve", defaults.ReservePercent, "percent of each GPU's VRAM held back as headroom")
+	fs.Int64Var(&overheadMiB, "overhead-mib", defaults.FrameworkOverheadMiB, "framework overhead per GPU in MiB")
+	fs.IntVar(&prefill, "prefill-chunk", defaults.PrefillChunk, "tokens processed in one prefill forward pass")
+	fs.Float64Var(&actFactor, "activation-factor", defaults.ActivationElementsPerHidden, "activation elements per hidden element at peak")
+	fs.Float64Var(&tpEff, "tp-efficiency", defaults.TPEfficiency, "bandwidth efficiency factor applied per extra tensor-parallel rank")
 	fs.StringVar(&modelsPath, "model-catalog", "", "path to a model catalog JSON file (default: embedded)")
 	fs.StringVar(&gpusPath, "gpu-catalog", "", "path to a GPU catalog JSON file (default: embedded)")
 	fs.StringVar(&quantsPath, "quant-catalog", "", "path to a quant catalog JSON file (default: embedded)")
@@ -132,6 +133,25 @@ func runPlan(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "tensorfit plan: %v\n", err)
 		return 1
 	}
+	opts := tensorfit.Options{
+		ReservePercent:              reserve,
+		FrameworkOverheadMiB:        overheadMiB,
+		PrefillChunk:                prefill,
+		ActivationElementsPerHidden: actFactor,
+		TPEfficiency:                tpEff,
+	}
+	if batch < 1 || batch > tensorfit.MaxBatchSize {
+		fmt.Fprintf(stderr, "tensorfit plan: -batch must be between 1 and %d\n", tensorfit.MaxBatchSize)
+		return 2
+	}
+	if maxGPUs < 1 || maxGPUs > tensorfit.MaxCheapestGPUs {
+		fmt.Fprintf(stderr, "tensorfit plan: -max-gpus must be between 1 and %d\n", tensorfit.MaxCheapestGPUs)
+		return 2
+	}
+	if err := tensorfit.ValidateOptions(opts); err != nil {
+		fmt.Fprintf(stderr, "tensorfit plan: %v\n", err)
+		return 2
+	}
 	res, err := tensorfit.Plan(cat, tensorfit.PlanInput{
 		ModelID:    modelID,
 		GPUs:       allocs,
@@ -140,13 +160,7 @@ func runPlan(args []string, stdout, stderr io.Writer) int {
 		Quant:      quant,
 		Candidates: cands,
 		MaxGPUs:    maxGPUs,
-		Options: tensorfit.Options{
-			ReservePercent:              reserve,
-			FrameworkOverheadMiB:        overheadMiB,
-			PrefillChunk:                prefill,
-			ActivationElementsPerHidden: actFactor,
-			TPEfficiency:                tpEff,
-		},
+		Options:    opts,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "tensorfit plan: %v\n", err)
