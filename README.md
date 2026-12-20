@@ -140,7 +140,7 @@ go test -race ./...
 go test -run '^$' -bench . -benchmem ./...
 ```
 
-The test suite includes table-driven cases with hand-checked byte counts, a golden CLI table, HTTP handler tests, and end-to-end tests that build the binary, run the CLI, and call a live `serve` process. The benchmark command above runs the planner benchmarks.
+The test suite includes table-driven cases with hand-checked byte counts, a golden table render, HTTP handler tests, and end-to-end tests that build the binary, run the CLI, and call a live `serve` process. The benchmark command above runs the planner benchmarks.
 
 ## License
 
