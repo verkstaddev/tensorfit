@@ -1,0 +1,31 @@
+Tensorfit plan
+Model: Test 8B (test-8b)
+Request: context 32, batch 1, quant all
+Setup: 2x Small GPU (16.00 GiB total, 2 tensor-parallel ranks)
+Assumptions: 0.0% reserve, 0.00 GiB overhead per GPU, 16-token prefill chunk, 12 activation elements per hidden element, 0.90 TP efficiency
+
+Quant    Fits    Max ctx     Weights    KV cache      Activ.    Overhead     Reserve       Total    Headroom  Est. tok/s
+fp16      yes      8,977   14.90 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB   14.91 GiB    1.09 GiB        45.0
+int8      yes     32,768    7.57 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    7.57 GiB    8.43 GiB        88.6
+q4        yes     32,768    3.96 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    3.96 GiB   12.04 GiB       169.2
+q5        yes     32,768    4.89 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    4.90 GiB   11.10 GiB      137.0
+
+Cheapest sets at context 32, batch 1 (up to 4 GPUs; 4 candidate GPU types)
+Quant  GPU set       Price  Est. tok/s
+fp16   2x Small GPU  $200   45.0
+int8   1x Small GPU  $100   49.2
+q4     1x Small GPU  $100   94.0
+q5     1x Small GPU  $100   76.1
+
+Cheapest overall: q4 on 1x Small GPU, $100, est. 94.0 tok/s
+
+Tensor parallel split (weights and KV cache split evenly; activations and overhead charged per rank)
+Quant  Rank  GPU           Weights    KV cache      Activ.    Overhead     Reserve       Total    Capacity    Headroom    Fits
+fp16      0  Small GPU    7.45 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    7.45 GiB    8.00 GiB    0.55 GiB     yes
+fp16      1  Small GPU    7.45 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    7.45 GiB    8.00 GiB    0.55 GiB     yes
+int8      0  Small GPU    3.78 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    3.79 GiB    8.00 GiB    4.21 GiB     yes
+int8      1  Small GPU    3.78 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    3.79 GiB    8.00 GiB    4.21 GiB     yes
+q4        0  Small GPU    1.98 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    1.98 GiB    8.00 GiB    6.02 GiB     yes
+q4        1  Small GPU    1.98 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    1.98 GiB    8.00 GiB    6.02 GiB     yes
+q5        0  Small GPU    2.44 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    2.45 GiB    8.00 GiB    5.55 GiB     yes
+q5        1  Small GPU    2.44 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    2.45 GiB    8.00 GiB    5.55 GiB     yes
