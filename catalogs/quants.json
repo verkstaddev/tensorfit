@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "quants": [
+    {
+      "id": "fp16",
+      "name": "FP16",
+      "bits": 16,
+      "group_size": 0,
+      "scale_bytes": 0,
+      "zero_bytes": 0
+    },
+    {
+      "id": "int8",
+      "name": "INT8 g128",
+      "bits": 8,
+      "group_size": 128,
+      "scale_bytes": 2,
+      "zero_bytes": 0
+    },
+    {
+      "id": "q4",
+      "name": "4-bit g128",
+      "bits": 4,
+      "group_size": 128,
+      "scale_bytes": 2,
+      "zero_bytes": 2
+    },
+    {
+      "id": "q5",
+      "name": "5-bit g128",
+      "bits": 5,
+      "group_size": 128,
+      "scale_bytes": 2,
+      "zero_bytes": 2
+    }
+  ]
+}

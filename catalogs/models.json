@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "models": [
+    {
+      "id": "llama-3.1-8b",
+      "name": "Llama 3.1 8B Instruct",
+      "parameters": 8030261248,
+      "layers": 32,
+      "hidden_size": 4096,
+      "attention_heads": 32,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 128256,
+      "max_context": 131072
+    },
+    {
+      "id": "qwen2.5-7b",
+      "name": "Qwen2.5 7B Instruct",
+      "parameters": 7615616512,
+      "layers": 28,
+      "hidden_size": 3584,
+      "attention_heads": 28,
+      "kv_heads": 4,
+      "head_dim": 128,
+      "vocab_size": 152064,
+      "max_context": 32768
+    },
+    {
+      "id": "mistral-7b-v0.3",
+      "name": "Mistral 7B Instruct v0.3",
+      "parameters": 7248023552,
+      "layers": 32,
+      "hidden_size": 4096,
+      "attention_heads": 32,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 32768,
+      "max_context": 32768
+    },
+    {
+      "id": "gemma-2-27b",
+      "name": "Gemma 2 27B",
+      "parameters": 27227128320,
+      "layers": 46,
+      "hidden_size": 4608,
+      "attention_heads": 32,
+      "kv_heads": 16,
+      "head_dim": 128,
+      "vocab_size": 256000,
+      "max_context": 8192,
+      "sliding_window": 4096,
+      "local_layers": 23
+    },
+    {
+      "id": "qwen2.5-32b",
+      "name": "Qwen2.5 32B Instruct",
+      "parameters": 32763876352,
+      "layers": 64,
+      "hidden_size": 5120,
+      "attention_heads": 40,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 152064,
+      "max_context": 32768
+    },
+    {
+      "id": "llama-3.3-70b",
+      "name": "Llama 3.3 70B Instruct",
+      "parameters": 70553706496,
+      "layers": 80,
+      "hidden_size": 8192,
+      "attention_heads": 64,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "vocab_size": 128256,
+      "max_context": 131072
+    }
+  ]
+}
