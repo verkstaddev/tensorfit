@@ -8,7 +8,7 @@ Quant    Fits    Max ctx     Weights    KV cache      Activ.    Overhead     Res
 fp16      yes      8,977   14.90 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB   14.91 GiB    1.09 GiB        45.0
 int8      yes     32,768    7.57 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    7.57 GiB    8.43 GiB        88.6
 q4        yes     32,768    3.96 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    3.96 GiB   12.04 GiB       169.2
-q5        yes     32,768    4.89 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    4.90 GiB   11.10 GiB      137.0
+q5        yes     32,768    4.89 GiB    0.00 GiB    0.00 GiB    0.00 GiB    0.00 GiB    4.90 GiB   11.10 GiB       137.0
 
 Cheapest sets at context 32, batch 1 (up to 4 GPUs; 4 candidate GPU types)
 Quant  GPU set       Price  Est. tok/s

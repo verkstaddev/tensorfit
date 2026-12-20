@@ -45,7 +45,7 @@ func (r PlanRequest) input() PlanInput {
 		Batch:      1,
 		Quant:      r.Quant,
 		Candidates: append([]string(nil), r.Candidates...),
-		MaxGPUs:    defaultMaxGPUs,
+		MaxGPUs:    DefaultMaxGPUs,
 		Options:    DefaultOptions(),
 	}
 	if r.Batch != nil {

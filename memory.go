@@ -17,7 +17,6 @@ const (
 	maxReservePercent    = 50.0
 	maxActivationFactor  = 128.0
 	minActivationFactor  = 1.0
-	defaultMaxGPUs       = 8
 	defaultReserve       = 5.0
 	defaultOverheadMiB   = int64(512)
 	defaultPrefillChunk  = 512
@@ -33,6 +32,16 @@ type Options struct {
 	ActivationElementsPerHidden float64 `json:"activation_elements_per_hidden"`
 	TPEfficiency                float64 `json:"tp_efficiency"`
 }
+
+// DefaultMaxGPUs is the largest homogeneous GPU set the cheapest-fit search
+// tries when no other limit is given.
+const DefaultMaxGPUs = 8
+
+// MaxBatchSize and MaxCheapestGPUs are the upper limits accepted by Plan.
+const (
+	MaxBatchSize    = maxBatchSize
+	MaxCheapestGPUs = maxCheapestGPUs
+)
 
 // DefaultOptions returns the assumptions used when no overrides are given.
 // They are documented in docs/formulas.md.
@@ -142,18 +151,8 @@ func splitEven(total int64, rank, n int) int64 {
 	return base
 }
 
+// productFitsAtContext reports whether every rank fits. It delegates to
+// evaluate so the fit rule is defined in one place.
 func productFitsAtContext(m Model, q Quant, ranks []GPU, context, batch int, o Options) bool {
-	weights := weightsFor(m.Parameters, q).TotalBytes
-	kv := kvCacheBytes(m, context, batch)
-	act := activationBytes(m, context, batch, o)
-	overhead := o.FrameworkOverheadMiB * bytesPerMiB
-	n := len(ranks)
-	for i, g := range ranks {
-		used := splitEven(weights, i, n) + splitEven(kv, i, n) + act + overhead
-		cap := vramBytes(g)
-		if used+reserveBytes(cap, o.ReservePercent) > cap {
-			return false
-		}
-	}
-	return true
+	return evaluate(m, q, ranks, context, batch, o).Fits
 }
