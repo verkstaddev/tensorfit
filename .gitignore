@@ -1,0 +1,5 @@
+/tensorfit
+/bin/
+*.test
+*.out
+coverage.txt
