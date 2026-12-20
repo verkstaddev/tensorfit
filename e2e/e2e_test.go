@@ -189,7 +189,9 @@ func TestE2ECLIUsageErrors(t *testing.T) {
 		{"plan unknown flag", []string{"plan", "-bogus"}, 2, "flag provided but not defined"},
 		{"plan unknown model", []string{"plan", "-model", "nope", "-gpus", "rtx-4090", "-context", "8192"}, 1, `unknown model "nope"`},
 		{"plan context too large", []string{"plan", "-model", "llama-3.1-8b", "-gpus", "rtx-4090", "-context", "200000"}, 1, "context must be between 1 and 131072"},
-		{"plan bad option", []string{"plan", "-model", "llama-3.1-8b", "-gpus", "rtx-4090", "-context", "8192", "-reserve", "99"}, 1, "options.reserve_percent"},
+		{"plan bad option", []string{"plan", "-model", "llama-3.1-8b", "-gpus", "rtx-4090", "-context", "8192", "-reserve", "99"}, 2, "options.reserve_percent"},
+		{"plan bad batch", []string{"plan", "-model", "llama-3.1-8b", "-gpus", "rtx-4090", "-context", "8192", "-batch", "0"}, 2, "-batch must be between 1 and 256"},
+		{"plan bad max gpus", []string{"plan", "-model", "llama-3.1-8b", "-gpus", "rtx-4090", "-context", "8192", "-max-gpus", "65"}, 2, "-max-gpus must be between 1 and 64"},
 		{"plan missing catalog", []string{"plan", "-model", "llama-3.1-8b", "-model-catalog", "/definitely/missing.json", "-gpus", "rtx-4090", "-context", "8192"}, 1, "read model catalog"},
 		{"serve bad flag", []string{"serve", "-bogus"}, 2, "flag provided but not defined"},
 		{"serve extra argument", []string{"serve", "extra"}, 2, "unexpected argument"},
@@ -321,7 +323,7 @@ func TestE2EHTTPServe(t *testing.T) {
 	getBody, _ := io.ReadAll(getResp.Body)
 	getResp.Body.Close()
 	if getResp.StatusCode != http.StatusMethodNotAllowed || getResp.Header.Get("Allow") != "POST" || !strings.Contains(string(getBody), "method_not_allowed") {
-		t.Errorf("GET /v1/plan = %d Allow %q body %s", getResp.StatusCode, getResp.Header().Get("Allow"), getBody)
+		t.Errorf("GET /v1/plan = %d Allow %q body %s", getResp.StatusCode, getResp.Header.Get("Allow"), getBody)
 	}
 	client.CloseIdleConnections()
 
