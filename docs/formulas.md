@@ -200,7 +200,7 @@ VRAM and bandwidth are vendor peak figures. `vram_mib` follows the marketed memo
 | `rtx-a6000` | 49,152 | 768 | workstation | [NVIDIA RTX A6000 datasheet](https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a6000-datasheet.pdf) |
 | `l40s` | 49,152 | 864 | datacenter | [NVIDIA L40S](https://www.nvidia.com/en-us/data-center/l40s) |
 | `a100-40gb` | 40,960 | 1,555 | datacenter | [NVIDIA A100 datasheet](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf) |
-| `a100-80gb` | 81,920 | 2,039 | datacenter | [NVIDIA A100 datasheet](https://www.nvidia.com/content/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf) (80GB SXM) |
+| `a100-80gb` | 81,920 | 2,039 | datacenter | [NVIDIA A100 datasheet](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf) (80GB SXM) |
 | `h100-80gb` | 81,920 | 3,350 | datacenter | [NVIDIA HGX H100/H200 reference architecture](https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components) (80GB HBM3) |
 | `h200-141gb` | 144,384 | 4,800 | datacenter | [NVIDIA HGX H100/H200 reference architecture](https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components) (141GB HBM3e) |
 | `mi300x-192gb` | 196,608 | 5,300 | datacenter | [AMD Instinct MI300X](https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html) |
