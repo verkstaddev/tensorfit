@@ -51,8 +51,8 @@ func TestFormatPlanSinglesAndEmptyCheapest(t *testing.T) {
 			t.Errorf("output missing %q\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "Tensor parallel split") {
-		t.Errorf("single-rank plan should not print a split table\n%s", out)
+	if !strings.Contains(out, "Tensor parallel split") || !strings.Contains(out, "q4        0  Mid GPU") {
+		t.Errorf("single-rank plan should print its split row\n%s", out)
 	}
 
 	noFit, err := Plan(cat, PlanInput{
@@ -85,8 +85,8 @@ func TestFormatPlanSinglesAndEmptyCheapest(t *testing.T) {
 			t.Errorf("no-fit output missing %q\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "Tensor parallel split") {
-		t.Errorf("single-rank no-fit plan should not print a split table\n%s", out)
+	if !strings.Contains(out, "Tensor parallel split") {
+		t.Errorf("single-rank no-fit plan should print the split table\n%s", out)
 	}
 }
 

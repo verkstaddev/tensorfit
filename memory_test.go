@@ -242,6 +242,8 @@ func TestValidateOptions(t *testing.T) {
 	bad("activation too high", func(o *Options) { o.ActivationElementsPerHidden = 128.1 })
 	bad("activation NaN", func(o *Options) { o.ActivationElementsPerHidden = math.NaN() })
 	bad("tp zero", func(o *Options) { o.TPEfficiency = 0 })
+	bad("tp too low", func(o *Options) { o.TPEfficiency = 0.09 })
+	bad("tp subnormal", func(o *Options) { o.TPEfficiency = 5e-324 })
 	bad("tp negative", func(o *Options) { o.TPEfficiency = -0.1 })
 	bad("tp above one", func(o *Options) { o.TPEfficiency = 1.01 })
 	bad("tp Inf", func(o *Options) { o.TPEfficiency = math.Inf(1) })
