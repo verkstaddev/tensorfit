@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -150,6 +151,7 @@ func TestPlanEndpointErrors(t *testing.T) {
 		{"unknown model", nil, http.MethodPost, "/v1/plan", `{"model":"nope","gpus":[{"id":"rtx-4090"}],"context":8192}`, http.StatusBadRequest, "invalid_request", `unknown model "nope"`},
 		{"unknown GPU", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"nope"}],"context":8192}`, http.StatusBadRequest, "invalid_request", `unknown GPU "nope"`},
 		{"zero GPU count", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090","count":-1}],"context":8192}`, http.StatusBadRequest, "invalid_request", "count must be at least 1"},
+		{"explicit zero GPU count", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090","count":0}],"context":8192}`, http.StatusBadRequest, "invalid_request", "count must be at least 1"},
 		{"explicit zero batch", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090"}],"context":8192,"batch":0}`, http.StatusBadRequest, "invalid_request", "batch must be between 1 and 256"},
 		{"batch too high", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090"}],"context":8192,"batch":257}`, http.StatusBadRequest, "invalid_request", "batch must be between 1 and 256"},
 		{"unknown quant", nil, http.MethodPost, "/v1/plan", `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090"}],"context":8192,"quant":"q8"}`, http.StatusBadRequest, "invalid_request", `unknown quant "q8"`},
@@ -192,5 +194,42 @@ func TestPlanEndpointErrors(t *testing.T) {
 				t.Errorf("error message = %q, want substring %q", env.Error.Message, tc.wantMsg)
 			}
 		})
+	}
+}
+
+// TestPlanHandlerConcurrentRequests checks that one shared catalog safely
+// serves many requests at once under the race detector.
+func TestPlanHandlerConcurrentRequests(t *testing.T) {
+	cat := DefaultCatalog()
+	h := NewHandler(cat)
+	body := `{"model":"llama-3.1-8b","gpus":[{"id":"rtx-4090"}],"context":8192,"quant":"q4"}`
+	errs := make(chan string, 64)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 8; j++ {
+				rec := serve(t, h, http.MethodPost, "/v1/plan", body)
+				if rec.Code != http.StatusOK {
+					errs <- rec.Body.String()
+					return
+				}
+				var res PlanResult
+				if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+					errs <- err.Error()
+					return
+				}
+				if len(res.Results) != 1 || res.Results[0].Memory.WeightsBytes != 4_266_076_288 {
+					errs <- "unexpected plan result"
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for msg := range errs {
+		t.Errorf("concurrent request failed: %s", msg)
 	}
 }
