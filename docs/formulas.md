@@ -126,7 +126,7 @@ Tensor parallelism in real serving engines also replicates some parameters (norm
 
 For each selected format, Tensorfit checks context 1. If that fails, `max_context` is 0 and `fits` at the requested context is false. Otherwise it binary-searches the interval `[1, model.max_context]` with the same per-rank fit check.
 
-The footprint never decreases as context grows: activation memory is non-decreasing, and KV memory is non-decreasing with a flat segment for local layers at the sliding-window boundary. That makes binary search valid. The result is an exact token count under this model, capped at the model's `max_context`.
+The footprint never decreases as context grows: activation memory is non-decreasing, and KV memory never decreases; its slope drops for local layers at the sliding-window boundary (it is flat there only when every layer is local). That makes binary search valid. The result is an exact token count under this model, capped at the model's `max_context`.
 
 `speed` is reported only when the requested context fits. A format can fail at the requested context, still have a positive `max_context`, and still have a cheapest set at the requested context.
 
@@ -142,7 +142,7 @@ per-sequence tokens/s = 1 / t_step
 aggregate tokens/s    = batch * (1 / t_step)
 ```
 
-- `tp_efficiency` defaults to 0.9. One rank has no penalty (`0.9^0 = 1`). Two ranks use 0.9; eight ranks use `0.9^7 = 0.478`. This is a simple allowance for tensor-parallel communication and smaller per-GPU matrices, not a measured curve.
+- `tp_efficiency` defaults to 0.9 and must be between 0.1 and 1. One rank has no penalty (`0.9^0 = 1`). Two ranks use 0.9; eight ranks use `0.9^7 = 0.478`. This is a simple allowance for tensor-parallel communication and smaller per-GPU matrices, not a measured curve.
 - For mixed cards, the slowest rank sets the step time, because each rank holds an equal shard.
 - For batch greater than 1, weights are read once and shared, while KV reads grow with batch. The `tokens_per_sec` field is aggregate output tokens per second across all sequences. `tokens_per_sec_per_sequence` is the single-sequence rate.
 
@@ -166,7 +166,7 @@ For each selected format, Tensorfit tests every candidate GPU at sizes 1 through
 3. If it fits, estimate its aggregate tokens/s.
 4. Keep the set with the lowest total price (`count * price_usd`). Ties go to higher estimated tokens/s, then fewer GPUs, then the GPU id in lexicographic order.
 
-The plan-level `cheapest_fit` compares each format's winning set. Ties go to higher estimated tokens/s, then fewer GPUs, then the format order in the quant catalog. If no set fits, the result is `null` in JSON and `none` in the table.
+The plan-level `cheapest_fit` compares each format's winning set. Ties go to higher estimated tokens/s, then fewer GPUs, then the format order in the quant catalog. Price and token/s comparisons use a tiny tolerance (1e-9 USD and 1e-12 tokens/s) so floating-point noise does not break ties. If no set fits, the result is `null` in JSON and `none` in the table.
 
 Only homogeneous sets are searched. Mixed sets can be cheaper or fit differently because of per-rank limits and bandwidth; evaluate one directly with `-gpus`. The default candidates are all GPUs in the GPU catalog. Use `-candidates` or the API `candidates` field to restrict the search. Prices are rough USD street estimates set in December 2026, not vendor quotes.
 

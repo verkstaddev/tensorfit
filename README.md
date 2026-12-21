@@ -37,6 +37,8 @@ Other GPU list forms: `-gpus rtx-4090,rtx-3090` for a mixed setup, or `-gpus rtx
 
 Add `-json` to get the same plan as machine-readable JSON. Add `-quant q4` to evaluate one format. Run `tensorfit plan -h` for every flag.
 
+Exit codes: 0 on success, 2 for a malformed flag or an out-of-range option value, and 1 for catalog loading or planning errors such as an unknown model or quant, a context above the model limit, or a bad catalog file.
+
 ## What is in the catalogs
 
 | Model id | Parameters | Layers | KV heads | Head dim | Vocab | Max context | Notes |
@@ -103,7 +105,7 @@ Request fields:
 
 `options` accepts `reserve_percent` (5), `framework_overhead_mib` (512), `prefill_chunk` (512), `activation_elements_per_hidden` (12), and `tp_efficiency` (0.9).
 
-The response is the same structure that `tensorfit plan -json` prints. Top-level keys are `schema_version`, `model`, `request`, `setup`, `results`, and `cheapest_fit`. Each result has `quant`, `fits`, `max_context`, `tokens_per_sec`, `tokens_per_sec_per_sequence`, `memory`, `split`, and `cheapest`. Look at `results[].memory` for each memory line, `results[].split` for per-rank usage, and `cheapest_fit` for the lowest-cost option across formats. When no set fits, both cheapest fields are `null`.
+The response is the same structure that `tensorfit plan -json` prints. Top-level keys are `schema_version`, `model`, `request`, `setup`, `results`, and `cheapest_fit`. Each result has `quant`, `fits`, `max_context`, `tokens_per_sec`, `tokens_per_sec_per_sequence`, `memory`, `split`, and `cheapest`. Look at `results[].memory` for each memory line, `results[].split` for per-rank usage, and `cheapest_fit` for the lowest-cost option across formats. When the cheapest-set search finds no fitting candidate set, the corresponding `cheapest` or `cheapest_fit` field is `null`. A format can have `fits: false` at the requested context and still have a cheapest set. Each `results[].cheapest` object omits `quant`; the top-level `cheapest_fit` includes it.
 
 Bad requests return `{"error":{"code":"invalid_request","message":"..."}}` with status 400. Unknown fields and trailing JSON are rejected. Request bodies are limited to 1 MiB. Other paths return 404; other methods on `/v1/plan` return 405 with `Allow: POST`.
 
