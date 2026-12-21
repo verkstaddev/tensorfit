@@ -99,10 +99,11 @@ type quantsFile struct {
 }
 
 // Catalog is a validated, read-only set of models, GPUs and formats.
+// The accessors return copies, so callers cannot break the lookup tables.
 type Catalog struct {
-	Models []Model
-	GPUs   []GPU
-	Quants []Quant
+	models []Model
+	gpus   []GPU
+	quants []Quant
 
 	modelByID map[string]int
 	gpuByID   map[string]int
@@ -112,23 +113,23 @@ type Catalog struct {
 // NewCatalog validates the entries and builds lookup tables.
 func NewCatalog(models []Model, gpus []GPU, quants []Quant) (*Catalog, error) {
 	c := &Catalog{
-		Models:    append([]Model(nil), models...),
-		GPUs:      append([]GPU(nil), gpus...),
-		Quants:    append([]Quant(nil), quants...),
+		models:    append([]Model(nil), models...),
+		gpus:      append([]GPU(nil), gpus...),
+		quants:    append([]Quant(nil), quants...),
 		modelByID: make(map[string]int, len(models)),
 		gpuByID:   make(map[string]int, len(gpus)),
 		quantByID: make(map[string]int, len(quants)),
 	}
-	if len(c.Models) == 0 {
+	if len(c.models) == 0 {
 		return nil, errors.New("models: at least one model is required")
 	}
-	if len(c.GPUs) == 0 {
+	if len(c.gpus) == 0 {
 		return nil, errors.New("gpus: at least one GPU is required")
 	}
-	if len(c.Quants) == 0 {
+	if len(c.quants) == 0 {
 		return nil, errors.New("quants: at least one quant is required")
 	}
-	for i, m := range c.Models {
+	for i, m := range c.models {
 		if err := validateModel(m); err != nil {
 			return nil, fmt.Errorf("models[%d] (%q): %w", i, m.ID, err)
 		}
@@ -137,7 +138,7 @@ func NewCatalog(models []Model, gpus []GPU, quants []Quant) (*Catalog, error) {
 		}
 		c.modelByID[m.ID] = i
 	}
-	for i, g := range c.GPUs {
+	for i, g := range c.gpus {
 		if err := validateGPU(g); err != nil {
 			return nil, fmt.Errorf("gpus[%d] (%q): %w", i, g.ID, err)
 		}
@@ -146,7 +147,7 @@ func NewCatalog(models []Model, gpus []GPU, quants []Quant) (*Catalog, error) {
 		}
 		c.gpuByID[g.ID] = i
 	}
-	for i, q := range c.Quants {
+	for i, q := range c.quants {
 		if err := validateQuant(q); err != nil {
 			return nil, fmt.Errorf("quants[%d] (%q): %w", i, q.ID, err)
 		}
@@ -218,6 +219,9 @@ func validateModel(m Model) error {
 	if m.LocalLayers > 0 && m.SlidingWindow <= 0 {
 		return errors.New("local_layers requires a positive sliding_window")
 	}
+	if m.SlidingWindow > maxContext {
+		return fmt.Errorf("sliding_window must be at most %d", maxContext)
+	}
 	return nil
 }
 
@@ -265,8 +269,20 @@ func validateQuant(q Quant) error {
 	if q.GroupSize == 0 && (q.ScaleBytes != 0 || q.ZeroBytes != 0) {
 		return errors.New("group_size 0 requires scale_bytes and zero_bytes to be 0")
 	}
+	if q.ID == "all" {
+		return errors.New(`quant id "all" is reserved`)
+	}
 	return nil
 }
+
+// Models returns a copy of the model list.
+func (c *Catalog) Models() []Model { return append([]Model(nil), c.models...) }
+
+// GPUs returns a copy of the GPU list.
+func (c *Catalog) GPUs() []GPU { return append([]GPU(nil), c.gpus...) }
+
+// Quants returns a copy of the quant list.
+func (c *Catalog) Quants() []Quant { return append([]Quant(nil), c.quants...) }
 
 // Model returns the model with the given id.
 func (c *Catalog) Model(id string) (Model, bool) {
@@ -274,7 +290,7 @@ func (c *Catalog) Model(id string) (Model, bool) {
 	if !ok {
 		return Model{}, false
 	}
-	return c.Models[i], true
+	return c.models[i], true
 }
 
 // GPU returns the GPU with the given id.
@@ -283,7 +299,7 @@ func (c *Catalog) GPU(id string) (GPU, bool) {
 	if !ok {
 		return GPU{}, false
 	}
-	return c.GPUs[i], true
+	return c.gpus[i], true
 }
 
 // Quant returns the format with the given id.
@@ -292,7 +308,7 @@ func (c *Catalog) Quant(id string) (Quant, bool) {
 	if !ok {
 		return Quant{}, false
 	}
-	return c.Quants[i], true
+	return c.quants[i], true
 }
 
 // LoadCatalog parses and validates three catalog documents.

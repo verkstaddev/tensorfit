@@ -76,7 +76,7 @@ func runPlan(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&gpuSpec, "gpus", "", `setup list, e.g. "rtx-4090,rtx-4090" or "rtx-3090:2" (required)`)
 	fs.IntVar(&contextLen, "context", 0, "context length in tokens (required)")
 	defaults := tensorfit.DefaultOptions()
-	fs.IntVar(&batch, "batch", 1, "number of concurrent sequences")
+	fs.IntVar(&batch, "batch", tensorfit.DefaultBatch, "number of concurrent sequences")
 	fs.StringVar(&quant, "quant", "all", `weight format id, or "all"`)
 	fs.StringVar(&candidates, "candidates", "", "comma-separated GPU ids to consider for the cheapest set (default: whole GPU catalog)")
 	fs.IntVar(&maxGPUs, "max-gpus", tensorfit.DefaultMaxGPUs, "largest homogeneous GPU set to try for the cheapest fit")
@@ -132,6 +132,14 @@ func runPlan(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "tensorfit plan: %v\n", err)
 		return 1
+	}
+	ranks := 0
+	for _, a := range allocs {
+		if a.Count > tensorfit.MaxRanks-ranks {
+			fmt.Fprintf(stderr, "tensorfit plan: -gpus: setup has more than %d ranks\n", tensorfit.MaxRanks)
+			return 2
+		}
+		ranks += a.Count
 	}
 	opts := tensorfit.Options{
 		ReservePercent:              reserve,
