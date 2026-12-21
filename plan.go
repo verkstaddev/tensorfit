@@ -227,24 +227,27 @@ func Plan(cat *Catalog, in PlanInput) (*PlanResult, error) {
 }
 
 func modelIDs(c *Catalog) []string {
-	ids := make([]string, len(c.Models))
-	for i, m := range c.Models {
+	models := c.Models()
+	ids := make([]string, len(models))
+	for i, m := range models {
 		ids[i] = m.ID
 	}
 	return ids
 }
 
 func gpuIDs(c *Catalog) []string {
-	ids := make([]string, len(c.GPUs))
-	for i, g := range c.GPUs {
+	gpus := c.GPUs()
+	ids := make([]string, len(gpus))
+	for i, g := range gpus {
 		ids[i] = g.ID
 	}
 	return ids
 }
 
 func quantIDs(c *Catalog) []string {
-	ids := make([]string, len(c.Quants))
-	for i, q := range c.Quants {
+	quants := c.Quants()
+	ids := make([]string, len(quants))
+	for i, q := range quants {
 		ids[i] = q.ID
 	}
 	return ids
@@ -266,7 +269,7 @@ func expandRanks(cat *Catalog, allocs []GPUAllocation) ([]GPU, error) {
 		if a.Count < 1 {
 			return nil, fmt.Errorf("gpus[%d] (%s): count must be at least 1", i, a.ID)
 		}
-		if len(ranks)+a.Count > maxRanks {
+		if a.Count > maxRanks || len(ranks) > maxRanks-a.Count {
 			return nil, fmt.Errorf("setup has more than %d ranks", maxRanks)
 		}
 		for j := 0; j < a.Count; j++ {
@@ -278,7 +281,7 @@ func expandRanks(cat *Catalog, allocs []GPUAllocation) ([]GPU, error) {
 
 func resolveCandidates(cat *Catalog, ids []string) ([]GPU, error) {
 	if len(ids) == 0 {
-		return append([]GPU(nil), cat.GPUs...), nil
+		return cat.GPUs(), nil
 	}
 	seen := make(map[string]bool, len(ids))
 	out := make([]GPU, 0, len(ids))
@@ -308,7 +311,7 @@ func quantFilterName(filter string) string {
 
 func selectQuants(cat *Catalog, filter string) ([]Quant, error) {
 	if filter == "" || filter == "all" {
-		return append([]Quant(nil), cat.Quants...), nil
+		return cat.Quants(), nil
 	}
 	q, ok := cat.Quant(filter)
 	if !ok {
