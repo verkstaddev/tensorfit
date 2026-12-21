@@ -13,8 +13,8 @@ func TestDefaultCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatalf("embedded catalog does not load: %v", err)
 	}
-	if len(cat.Models) != 6 || len(cat.GPUs) != 13 || len(cat.Quants) != 4 {
-		t.Fatalf("catalog sizes = %d models, %d GPUs, %d quants; want 6, 13, 4", len(cat.Models), len(cat.GPUs), len(cat.Quants))
+	if len(cat.Models()) != 6 || len(cat.GPUs()) != 13 || len(cat.Quants()) != 4 {
+		t.Fatalf("catalog sizes = %d models, %d GPUs, %d quants; want 6, 13, 4", len(cat.Models()), len(cat.GPUs()), len(cat.Quants()))
 	}
 
 	modelChecks := []struct {
@@ -104,13 +104,15 @@ func TestDefaultCatalogIsFresh(t *testing.T) {
 	t.Parallel()
 	a := DefaultCatalog()
 	b := DefaultCatalog()
-	a.Models[0].Parameters = 1
-	if b.Models[0].Parameters == 1 {
-		t.Fatal("DefaultCatalog returned shared mutable slices")
+	ma := a.Models()
+	ma[0].Parameters = 1
+	if a.Models()[0].Parameters == 1 || b.Models()[0].Parameters == 1 {
+		t.Fatal("Models accessor must return a copy")
 	}
-	a.GPUs[0].PriceUSD = 1
-	if b.GPUs[0].PriceUSD == 1 {
-		t.Fatal("DefaultCatalog returned shared GPU slices")
+	ga := a.GPUs()
+	ga[0].PriceUSD = 1
+	if a.GPUs()[0].PriceUSD == 1 || b.GPUs()[0].PriceUSD == 1 {
+		t.Fatal("GPUs accessor must return a copy")
 	}
 }
 
@@ -160,6 +162,7 @@ func TestLoadCatalogValidation(t *testing.T) {
 		{"gpu trailing data", minimalModelsJSON, minimalGPUsJSON + ` []`, minimalQuantsJSON, "trailing"},
 		{"quant syntax", minimalModelsJSON, minimalGPUsJSON, `[]`, "quants:"},
 		{"quant trailing", minimalModelsJSON, minimalGPUsJSON, minimalQuantsJSON + `{}`, "trailing"},
+		{"quant reserved id", minimalModelsJSON, minimalGPUsJSON, strings.Replace(minimalQuantsJSON, `"id": "q4"`, `"id": "all"`, 1), `quant id "all" is reserved`},
 		{"model bad id", strings.Replace(minimalModelsJSON, `"id": "m"`, `"id": "Bad ID"`, 1), minimalGPUsJSON, minimalQuantsJSON, "model id must match"},
 		{"model empty name", strings.Replace(minimalModelsJSON, `"name": "Model"`, `"name": " "`, 1), minimalGPUsJSON, minimalQuantsJSON, "name is required"},
 		{"model zero parameters", strings.Replace(minimalModelsJSON, `"parameters": 1000`, `"parameters": 0`, 1), minimalGPUsJSON, minimalQuantsJSON, "parameters must be"},
@@ -175,6 +178,7 @@ func TestLoadCatalogValidation(t *testing.T) {
 		{"model window without local", strings.Replace(minimalModelsJSON, `"max_context": 128`, `"max_context": 128, "sliding_window": 64`, 1), minimalGPUsJSON, minimalQuantsJSON, "sliding_window requires local_layers"},
 		{"model local without window", strings.Replace(minimalModelsJSON, `"max_context": 128`, `"max_context": 128, "local_layers": 1`, 1), minimalGPUsJSON, minimalQuantsJSON, "local_layers requires"},
 		{"model local above layers", strings.Replace(minimalModelsJSON, `"max_context": 128`, `"max_context": 128, "local_layers": 3, "sliding_window": 64`, 1), minimalGPUsJSON, minimalQuantsJSON, "local_layers must be"},
+		{"model window above max context", strings.Replace(minimalModelsJSON, `"max_context": 128`, `"max_context": 128, "local_layers": 1, "sliding_window": 4000001`, 1), minimalGPUsJSON, minimalQuantsJSON, "sliding_window must be at most"},
 		{"duplicate model", strings.Replace(minimalModelsJSON, `"models": [{`, `"models": [{"id": "m", "name": "Model", "parameters": 1000, "layers": 2, "hidden_size": 64, "attention_heads": 4, "kv_heads": 2, "head_dim": 32, "vocab_size": 100, "max_context": 128}, {`, 1), minimalGPUsJSON, minimalQuantsJSON, "duplicate id"},
 		{"gpu bad id", minimalModelsJSON, strings.Replace(minimalGPUsJSON, `"id": "g"`, `"id": "G"`, 1), minimalQuantsJSON, "gpu id must match"},
 		{"gpu empty name", minimalModelsJSON, strings.Replace(minimalGPUsJSON, `"name": "GPU"`, `"name": ""`, 1), minimalQuantsJSON, "name is required"},
@@ -226,20 +230,20 @@ func TestLoadCatalogFromPaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadCatalogFromPaths: %v", err)
 	}
-	if len(cat.Models) != 1 || cat.Models[0].ID != "custom-model" {
-		t.Fatalf("custom model not loaded: %+v", cat.Models)
+	if len(cat.Models()) != 1 || cat.Models()[0].ID != "custom-model" {
+		t.Fatalf("custom model not loaded: %+v", cat.Models())
 	}
 	// Empty paths keep the embedded GPU and quant catalogs.
-	if len(cat.GPUs) != 13 || len(cat.Quants) != 4 {
-		t.Fatalf("fallback catalogs not used: %d GPUs, %d quants", len(cat.GPUs), len(cat.Quants))
+	if len(cat.GPUs()) != 13 || len(cat.Quants()) != 4 {
+		t.Fatalf("fallback catalogs not used: %d GPUs, %d quants", len(cat.GPUs()), len(cat.Quants()))
 	}
 
 	def, err := LoadCatalogFromPaths("", "", "")
 	if err != nil {
 		t.Fatalf("embedded paths: %v", err)
 	}
-	if len(def.Models) != 6 {
-		t.Fatalf("embedded models = %d, want 6", len(def.Models))
+	if len(def.Models()) != 6 {
+		t.Fatalf("embedded models = %d, want 6", len(def.Models()))
 	}
 	if _, err := LoadCatalogFromPaths(filepath.Join(dir, "missing.json"), "", ""); err == nil || !strings.Contains(err.Error(), "read model catalog") {
 		t.Fatalf("missing file error = %v", err)
