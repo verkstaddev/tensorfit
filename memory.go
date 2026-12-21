@@ -17,6 +17,7 @@ const (
 	maxReservePercent    = 50.0
 	maxActivationFactor  = 128.0
 	minActivationFactor  = 1.0
+	minTPEfficiency      = 0.1
 	defaultReserve       = 5.0
 	defaultOverheadMiB   = int64(512)
 	defaultPrefillChunk  = 512
@@ -34,11 +35,16 @@ type Options struct {
 }
 
 // DefaultMaxGPUs is the largest homogeneous GPU set the cheapest-fit search
-// tries when no other limit is given.
-const DefaultMaxGPUs = 8
-
-// MaxBatchSize and MaxCheapestGPUs are the upper limits accepted by Plan.
+// tries when no other limit is given. DefaultBatch is the default number of
+// concurrent sequences.
 const (
+	DefaultMaxGPUs = 8
+	DefaultBatch   = 1
+)
+
+// MaxRanks, MaxBatchSize and MaxCheapestGPUs are the upper limits accepted by Plan.
+const (
+	MaxRanks        = maxRanks
 	MaxBatchSize    = maxBatchSize
 	MaxCheapestGPUs = maxCheapestGPUs
 )
@@ -70,8 +76,8 @@ func ValidateOptions(o Options) error {
 		o.ActivationElementsPerHidden < minActivationFactor || o.ActivationElementsPerHidden > maxActivationFactor {
 		return fmt.Errorf("options.activation_elements_per_hidden must be between %.0f and %.0f", minActivationFactor, maxActivationFactor)
 	}
-	if math.IsNaN(o.TPEfficiency) || math.IsInf(o.TPEfficiency, 0) || o.TPEfficiency <= 0 || o.TPEfficiency > 1 {
-		return fmt.Errorf("options.tp_efficiency must be greater than 0 and at most 1")
+	if math.IsNaN(o.TPEfficiency) || math.IsInf(o.TPEfficiency, 0) || o.TPEfficiency < minTPEfficiency || o.TPEfficiency > 1 {
+		return fmt.Errorf("options.tp_efficiency must be between %.1f and 1", minTPEfficiency)
 	}
 	return nil
 }

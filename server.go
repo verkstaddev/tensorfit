@@ -10,10 +10,10 @@ import (
 
 const maxRequestBodyBytes = 1 << 20
 
-// GPURequest is one entry in the API "gpus" list. Count defaults to 1.
+// GPURequest is one entry in the API "gpus" list. Count defaults to 1 when omitted.
 type GPURequest struct {
 	ID    string `json:"id"`
-	Count int    `json:"count,omitempty"`
+	Count *int   `json:"count,omitempty"`
 }
 
 // PlanOptionsRequest overrides any subset of the default planning options.
@@ -42,7 +42,7 @@ func (r PlanRequest) input() PlanInput {
 	in := PlanInput{
 		ModelID:    r.Model,
 		Context:    r.Context,
-		Batch:      1,
+		Batch:      DefaultBatch,
 		Quant:      r.Quant,
 		Candidates: append([]string(nil), r.Candidates...),
 		MaxGPUs:    DefaultMaxGPUs,
@@ -55,9 +55,9 @@ func (r PlanRequest) input() PlanInput {
 		in.MaxGPUs = *r.MaxGPUs
 	}
 	for _, g := range r.GPUs {
-		count := g.Count
-		if count == 0 {
-			count = 1
+		count := 1
+		if g.Count != nil {
+			count = *g.Count
 		}
 		in.GPUs = append(in.GPUs, GPUAllocation{ID: g.ID, Count: count})
 	}

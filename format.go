@@ -72,35 +72,31 @@ func FormatPlan(res *PlanResult) string {
 		fmt.Fprintf(w, "Cheapest overall: %s on %dx %s, %s, est. %s tok/s\n", c.Quant, c.Count, c.GPUName, formatUSD(c.TotalPriceUSD), formatRate(c.TokensPerSec))
 	}
 
-	if res.Setup.Ranks > 1 {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Tensor parallel split (weights and KV cache split evenly; activations and overhead charged per rank)")
-		fmt.Fprintf(w, "Quant\t%*s\tGPU\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\n",
-			quantCol, "Rank", numberCol, "Weights", numberCol, "KV cache", numberCol, "Activ.", numberCol, "Overhead",
-			numberCol, "Reserve", numberCol, "Total", numberCol, "Capacity", numberCol, "Headroom", fitsCol, "Fits")
-		for _, r := range res.Results {
-			for i, s := range r.Split {
-				name := s.GPU
-				if i < len(res.Setup.GPUs) && res.Setup.GPUs[i].Rank == s.Rank {
-					name = res.Setup.GPUs[i].Name
-				}
-				fmt.Fprintf(w, "%s\t%*d\t%s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\n",
-					r.Quant.ID, quantCol, s.Rank, name,
-					numberCol, formatGiB(s.WeightsBytes),
-					numberCol, formatGiB(s.KVCacheBytes),
-					numberCol, formatGiB(s.ActivationsBytes),
-					numberCol, formatGiB(s.FrameworkOverheadBytes),
-					numberCol, formatGiB(s.ReserveBytes),
-					numberCol, formatGiB(s.TotalBytes),
-					numberCol, formatGiB(s.CapacityBytes),
-					numberCol, formatGiB(s.HeadroomBytes),
-					fitsCol, yesNo(s.Fits))
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Tensor parallel split (weights and KV cache split evenly; activations and overhead charged per rank)")
+	fmt.Fprintf(w, "Quant\t%*s\tGPU\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\n",
+		quantCol, "Rank", numberCol, "Weights", numberCol, "KV cache", numberCol, "Activ.", numberCol, "Overhead",
+		numberCol, "Reserve", numberCol, "Total", numberCol, "Capacity", numberCol, "Headroom", fitsCol, "Fits")
+	for _, r := range res.Results {
+		for i, s := range r.Split {
+			name := s.GPU
+			if i < len(res.Setup.GPUs) && res.Setup.GPUs[i].Rank == s.Rank {
+				name = res.Setup.GPUs[i].Name
 			}
+			fmt.Fprintf(w, "%s\t%*d\t%s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\t%*s\n",
+				r.Quant.ID, quantCol, s.Rank, name,
+				numberCol, formatGiB(s.WeightsBytes),
+				numberCol, formatGiB(s.KVCacheBytes),
+				numberCol, formatGiB(s.ActivationsBytes),
+				numberCol, formatGiB(s.FrameworkOverheadBytes),
+				numberCol, formatGiB(s.ReserveBytes),
+				numberCol, formatGiB(s.TotalBytes),
+				numberCol, formatGiB(s.CapacityBytes),
+				numberCol, formatGiB(s.HeadroomBytes),
+				fitsCol, yesNo(s.Fits))
 		}
 	}
-	if err := w.Flush(); err != nil {
-		return b.String()
-	}
+	_ = w.Flush()
 	return b.String()
 }
 
@@ -155,31 +151,7 @@ func describeSetup(gpus []RankGPU) string {
 }
 
 func commaInt(v int64) string {
-	neg := v < 0
-	if neg {
-		v = -v
-	}
-	s := strconv.FormatInt(v, 10)
-	if len(s) <= 3 {
-		if neg {
-			return "-" + s
-		}
-		return s
-	}
-	var b strings.Builder
-	if neg {
-		b.WriteByte('-')
-	}
-	first := len(s) % 3
-	if first == 0 {
-		first = 3
-	}
-	b.WriteString(s[:first])
-	for i := first; i < len(s); i += 3 {
-		b.WriteByte(',')
-		b.WriteString(s[i : i+3])
-	}
-	return b.String()
+	return addThousands(strconv.FormatInt(v, 10))
 }
 
 func addThousands(s string) string {

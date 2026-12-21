@@ -28,6 +28,11 @@ func ParseGPUAllocations(spec string) ([]GPUAllocation, error) {
 			if id == "" {
 				return nil, fmt.Errorf("GPU entry %d has no id", i+1)
 			}
+			for _, r := range after {
+				if r < '0' || r > '9' {
+					return nil, fmt.Errorf("GPU entry %d (%q): count must be a positive integer", i+1, part)
+				}
+			}
 			n, err := strconv.Atoi(after)
 			if err != nil || n < 1 {
 				return nil, fmt.Errorf("GPU entry %d (%q): count must be a positive integer", i+1, part)
